@@ -26,7 +26,7 @@ for sc in d["scenes"]:
         synth.synth(l["ru"], raw, speaker_id=spk, speech_rate=rate, noise_level=0.6, duration_noise_level=0.6)
         shift = f"rubberband=pitch={pitch}:formant=preserved:pitchq=quality," if pitch != 1.0 else ""
         af = (f"aresample=48000,{shift}"
-              "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+              "silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.06,areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.1,areverse,"
               f"highpass=f=60,{eq}acompressor=threshold=-18dB:ratio=2:attack=10:release=120,loudnorm=I=-16:TP=-1.5")
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-af", af, "-ar", "48000", "-ac", "1", fin], check=True)
         dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", fin]))

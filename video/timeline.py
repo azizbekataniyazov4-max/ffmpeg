@@ -22,12 +22,14 @@ SCENE_CFG = {
 }
 
 
-def build():
+def build(cfg_map=None, order=None):
+    cfg_map = cfg_map or SCENE_CFG
+    order = order or list(cfg_map)
     vo = json.load(open(os.path.join(BUILD, "vo.json")))
     scenes = []
     t = 0.0
-    for sid in ["S01", "S02", "S03", "S04", "S05", "S06"]:
-        cfg = SCENE_CFG[sid]
+    for sid in order:
+        cfg = cfg_map[sid]
         lines = [l for l in vo if l["scene"] == sid]
         start = t
         cur = t + cfg["pre"]

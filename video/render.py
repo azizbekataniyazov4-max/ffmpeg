@@ -213,7 +213,7 @@ SIT = dict(lean=-4, head=0, lt=86, lk=-82, rt=92, rk=-92, la=25, le=55, ra=15, r
 
 
 def figure(cv, hip, h, facing=1, pose=None, kind="hero", medal=False, phone=False, headphones=False,
-           sil=0.0, face=None, rim=None, number=True, phone_glow=0.0, bag=False):
+           sil=0.0, face=None, rim=None, number=True, phone_glow=0.0, bag=False, shirt=None):
     """Draw a stickman with hip at `hip` (world coords) and total height h."""
     P = dict(STAND)
     if pose:
@@ -243,7 +243,7 @@ def figure(cv, hip, h, facing=1, pose=None, kind="hero", medal=False, phone=Fals
     re, rh = limb(sh, P["ra"], P["re"], uarm, farm)
 
     skin = mix(FG, (8, 9, 16), sil)
-    shirt = SHIRT_B if kind == "b" else SHIRT
+    shirt = shirt or (SHIRT_B if kind == "b" else SHIRT)
     shirt = mix(shirt, (16, 18, 30), sil)
     pants = PANTS
     rimc = mix(FG, (40, 44, 70), sil)
@@ -981,10 +981,13 @@ def scene_S06(cv, t, sc, fi):
 
 
 SCENES = {"S01": scene_S01, "S02": scene_S02, "S03": scene_S03, "S04": scene_S04, "S05": scene_S05, "S06": scene_S06}
-TLD = TL.build()
+TLD = None
 
 
 def frame_at(fi):
+    global TLD
+    if TLD is None:
+        TLD = TL.build()
     t = fi / FPS
     for i, sc in enumerate(TLD["scenes"]):
         if sc["start"] <= t < sc["end"] or i == len(TLD["scenes"]) - 1:
@@ -995,12 +998,12 @@ def frame_at(fi):
     SCENES[sc["id"]](cv, lt, sc, fi)
     # dip to black around scene boundaries
     fade = 1.0
-    if sc["id"] != "S01":
+    if i != 0:
         fade = min(fade, ease(lt / 0.18))
     else:
         fade = min(fade, ease(lt / 0.6))
     rem = sc["end"] - t
-    if sc["id"] == "S06":
+    if i == len(TLD["scenes"]) - 1:
         fade = min(fade, ease(rem / 0.8))
     else:
         fade = min(fade, 0.15 + 0.85 * ease(rem / 0.14))
