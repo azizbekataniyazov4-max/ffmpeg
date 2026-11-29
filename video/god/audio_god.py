@@ -93,10 +93,10 @@ for k in (1.6, 3.4, 5.6):
 arps(y3["start"], y3["end"], 0.6, 0.55)
 # Y04: silence, heartbeat on 100, soft notes on the grid
 y4 = SC["Y04"]
-for k in np.arange(1.2, 6.0, 0.9):
+for k in np.arange(1.2, 3.6, 0.9):
     sfx.add(T("Y04", k), heartbeat(), 0.5)
 sfx.add(T("Y04", 1.2), boom()[: int(0.8 * SR)] * np.linspace(1, 0, int(0.8 * SR)), 0.5)
-for i, nm in enumerate(["A3", "E4", "C4", "A4", "G4", "E4"]):
+for i, nm in enumerate(["A3", "E4", "C4", "A4", "G4", "E4", "C4", "A3", "F3", "C4", "E4", "A4"]):
     mus.add(T("Y04", 1.8 + i * 0.75), piano(note(nm), 3.0, 0.7))
 # Y05: rising music + action sounds
 y5 = SC["Y05"]
@@ -106,13 +106,13 @@ cuts = [l["start"] - 0.15 for l in y5["lines"]]
 for k in (0.4, 1.9):
     sfx.add(cuts[0] + k * 0.7, reverb(clank(), 1.2, 0.4), 0.45)
 sfx.add(cuts[1] + 0.05, ringback(), 0.8)
-sfx.add(cuts[2] + 0.5, step() * 0.6, 0.5)
-sfx.add(cuts[3], applause(y5["end"] - cuts[3] + 0.6), 0.9)
+sfx.add(cuts[3] + 0.5, step() * 0.6, 0.5)
+sfx.add(cuts[4], applause(y5["end"] - cuts[4] + 0.6), 0.9)
 # Y06: quiet, sparkle when the timer breaks, final chord
 y6 = SC["Y06"]
 for i in range(10):
-    sfx.add(T("Y06", 0.3 + i * 0.05), chirp() * 0.6, 0.4)
-L6 = y6["lines"][0]
+    sfx.add(y6["lines"][0]["start"] + 0.5 + i * 0.05, chirp() * 0.6, 0.4)
+L6 = y6["lines"][-1]
 mus.add(y6["start"], pad([note("A2"), note("E3"), note("A3")], L6["end"] - y6["start"] + 0.5, 1.5), 0.8)
 mus.add(L6["end"] + 0.1, sum(piano(note(nm), 5.0, 0.9) for nm in ("F2", "C3", "A3", "C4", "E4", "A4")), 0.8)
 

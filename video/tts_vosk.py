@@ -16,6 +16,7 @@ VOICE = {
     "narrator": (4, 1.12, 1.0, "equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1:g=2.5,"),
     "future":   (3, 1.1, 1.0, "equalizer=f=250:t=q:w=1:g=-1.5,equalizer=f=3000:t=q:w=1:g=2,"),
     "hero":     (3, 1.15, 1.12, "highpass=f=110,equalizer=f=3500:t=q:w=1:g=2,"),
+    "mom":      (0, 1.05, 1.0, "highpass=f=300,lowpass=f=3400,"),  # phone-line EQ
 }
 out = []
 for sc in d["scenes"]:

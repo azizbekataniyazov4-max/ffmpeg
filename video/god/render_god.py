@@ -17,16 +17,17 @@ from render import (BG, FG, MUTED, YELLOW, GREEN, RED, ORANGE, BLUE, PINK, WARM,
                     run_pose, gym, hexagon)
 
 CFG = {
-    "Y01": {"pre": 1.4, "gaps": {}, "post": 0.9},
+    "Y01": {"pre": 1.4, "gaps": {0: 0.6}, "post": 0.9},
     "Y02": {"pre": 0.5, "gaps": {}, "post": 0.9},
-    "Y03": {"pre": 0.6, "gaps": {0: 0.5}, "post": 0.9},
-    "Y04": {"pre": 1.5, "gaps": {}, "post": 0.9},
-    "Y05": {"pre": 0.4, "gaps": {0: 0.75, 1: 0.75, 2: 0.75}, "post": 1.8},
-    "Y06": {"pre": 0.8, "gaps": {}, "post": 3.2},
+    "Y03": {"pre": 0.6, "gaps": {0: 0.5, 1: 0.6}, "post": 0.9},
+    "Y04": {"pre": 1.6, "gaps": {0: 0.5, 1: 0.6}, "post": 1.0},
+    "Y05": {"pre": 0.4, "gaps": {0: 0.8, 1: 0.3, 2: 0.7, 3: 0.8}, "post": 1.8},
+    "Y06": {"pre": 0.8, "gaps": {0: 0.7}, "post": 3.4},
 }
 MOM_SHIRT = (242, 138, 192)
 FRIEND_SHIRT = (141, 184, 255)
 HAIR = (70, 44, 34)
+R.SPK_COL["mom"] = PINK
 
 
 def build():
@@ -259,6 +260,10 @@ def scene_Y01(cv, t, sc, fi):
                 rr = 330 + k * 40 + (t * 400) % 40
                 cv.arc(540 + bx, 1390, rr, 200, 240, (255, 255, 255), 5, alpha=90)
                 cv.arc(540 + bx, 1390, rr, 300, 340, (255, 255, 255), 5, alpha=90)
+    elif t >= lt_line(sc, 1) - 0.2:  # -------- close-up: confused face lit red by the phone
+        lt = t - lt_line(sc, 1) + 0.2
+        cv.cam = Cam(540, 960, 1.0 + 0.03 * lt)
+        face_closeup(cv, t, talk=False, lids=0.0, glow=(255, 90, 90), gaze=(0.2 * math.sin(lt * 1.5), 0.9))
     else:  # -------- you sit up on the bed and stare at the phone
         lt = t - cut
         cv.cam = Cam(500, 1020, 1.25 + 0.03 * lt)
@@ -318,7 +323,7 @@ def scene_Y03(cv, t, sc, fi):
 def scene_Y04(cv, t, sc, fi):
     T = t + sc["start"]
     l0 = lt_line(sc, 0)
-    b_end, c_end = l0 + 1.4, l0 + 2.8
+    b_end, c_end = lt_line(sc, 1) - 0.15, lt_line(sc, 2) - 0.15
     if t < l0 - 0.05:  # -------- the timer itself, ticking to 100, going red
         cv.cam = Cam(540, 960, 1.0)
         cv.rect(-100, -100, 1200, 2100, fill=(8, 8, 16))
@@ -371,7 +376,7 @@ def scene_Y04(cv, t, sc, fi):
             r_, c_ = divmod(i, cols)
             x = x0 + c_ * (size + gap)
             y = 640 + r_ * (size + gap)
-            appear = seg01(lt, i * 0.012, i * 0.012 + 0.15)
+            appear = seg01(lt, i * 0.025, i * 0.025 + 0.2)
             used = i < 52 - left
             if used:
                 col, a = (64, 66, 86), 255
@@ -383,7 +388,7 @@ def scene_Y04(cv, t, sc, fi):
             if not used:
                 cv.gd.rounded_rectangle([(cx - s2 / 2) / R.GS, (cy - s2 / 2) / R.GS, (cx + s2 / 2) / R.GS, (cy + s2 / 2) / R.GS], radius=2,
                                         fill=dim(ORANGE, 0.5 * appear * (0.7 + 0.3 * math.sin(lt * 5 + i))))
-        a2 = ease(seg01(lt, 0.8, 1.2))
+        a2 = ease(seg01(lt, 1.6, 2.0))
         cv.text((W / 2, 1010), f"ОСТАЛОСЬ {left}", font("display8", 72), ORANGE, alpha=int(255 * a2))
     if t >= l0 - 0.05:
         timer_chip(cv, T)
@@ -392,9 +397,9 @@ def scene_Y04(cv, t, sc, fi):
 
 def scene_Y05(cv, t, sc, fi):
     T = t + sc["start"]
-    cuts = [lt_line(sc, i) - 0.15 for i in range(4)] + [99]
-    k = max(i for i in range(4) if t >= cuts[i] or i == 0)
-    lt = t - cuts[k]
+    starts = [lt_line(sc, i) - 0.15 for i in (0, 1, 3, 4)]
+    k = max(i for i in range(4) if t >= starts[i] or i == 0)
+    lt = t - starts[k]
     if k == 0:  # -------- gym: squats with a barbell
         cv.cam = Cam(80, 860, 0.95 + 0.03 * lt)
         gym(cv, t)
@@ -448,7 +453,16 @@ def scene_Y05(cv, t, sc, fi):
 
 def scene_Y06(cv, t, sc, fi):
     T = t + sc["start"]
-    l_end = lt_line(sc, 0, "end")
+    l_end = lt_line(sc, 1, "end")
+    smile0, smile1 = lt_line(sc, 0) + 1.9, lt_line(sc, 1) - 0.2
+    if smile0 <= t < smile1:  # -------- close-up: you smile at the sunrise
+        lt = t - smile0
+        cv.cam = Cam(540, 960, 1.0 + 0.03 * lt)
+        face_closeup(cv, t, talk=False, glow=(255, 180, 110), gaze=(0, -0.3))
+        cv.rect(440, 1150, 640, 1200, fill=FG)
+        cv.arc(540, 1120, 90, 30, 150, (30, 26, 40), 16)
+        subtitle(cv, T, sc["lines"])
+        return
     cv.cam = Cam(540, 1000, 1.0 + 0.02 * t)
     for kk in range(16):
         cv.rect(-100, -100 + kk * 80, 1200, -20 + kk * 80, fill=mix((40, 40, 90), (255, 190, 130), kk / 15))
@@ -462,7 +476,7 @@ def scene_Y06(cv, t, sc, fi):
     figure(cv, (540, 1520), 820, facing=1, pose=dict(STAND, ra=5, la=-5, le=5, re=5), kind="hero", sil=0.9, number=False,
            rim=(255, 200, 150), headphones=True)
     # the chip dissolves into pixels
-    d0 = 0.3
+    d0 = lt_line(sc, 0) + 0.5
     if t < d0:
         timer_chip(cv, T, x=W / 2, y=150)
     else:

@@ -386,6 +386,9 @@ def subtitle(cv, t, lines, y=1580):
             lh = 80
             y0 = y - (len(rows) - 1) * lh / 2
             col = SPK_COL[l["sp"]]
+            wmax = max(cv.d.textlength(r, font=f) for r in rows)
+            cv.d.rounded_rectangle([W / 2 - wmax / 2 - 34, y0 - 52, W / 2 + wmax / 2 + 34, y0 + (len(rows) - 1) * lh + 52],
+                                   radius=26, fill=(6, 7, 14, int(120 * a)))
             # speaker accent bar
             for i, row in enumerate(rows):
                 cv.text((W / 2, y0 + i * lh), row, f, FG, alpha=int(255 * a), stroke=7, stroke_fill=(6, 7, 14))
