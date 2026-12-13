@@ -65,8 +65,51 @@ HALF = LIGHT + np.array([0, 0, 1.0])
 HALF = HALF / np.linalg.norm(HALF)
 
 
+STYLE = os.environ.get("NY_STYLE", "2d")
+
+
 @functools.lru_cache(maxsize=4096)
-def blob_sprite(a, b, rot, col, ss=2):
+def flat_sprite(a, b, rot, col, ow, ss=2):
+    """Flat 2D cel sprite: ink outline, base fill, one hard shadow, small highlight."""
+    a, b = max(a, 2), max(b, 2)
+    th = math.radians(rot)
+    ext = int(math.ceil(max(a, b) + ow)) + 2
+    n = 2 * ext * ss
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    x = (xx + 0.5) / ss - ext
+    y = (yy + 0.5) / ss - ext
+    c, s_ = math.cos(th), math.sin(th)
+
+    def r_of(px, py, aa, bb):
+        u = (px * c + py * s_) / aa
+        v = (-px * s_ + py * c) / bb
+        return np.sqrt(u * u + v * v)
+
+    r_in = r_of(x, y, a, b)
+    r_out = r_of(x, y, a + ow, b + ow)
+    inside = r_in <= 1
+    ink = (r_out <= 1) & ~inside
+    lit = r_of(x + 0.28 * a, y + 0.34 * b, a * 1.12, b * 1.12) <= 1
+    hi = r_of(x + 0.42 * a, y + 0.5 * b, a * 0.2, b * 0.13) <= 1
+    base = np.array(col, np.float32)
+    shade = base * 0.74 + np.array([40, 30, 90], np.float32) * 0.1
+    rgb = np.where(lit[..., None], base, shade)
+    rgb = np.where((hi & inside)[..., None], base * 0.4 + 255 * 0.6, rgb)
+    rgb = np.where(ink[..., None], np.array([34, 22, 30], np.float32), rgb)
+    alpha = (inside | ink).astype(np.float32)
+    img = np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8)
+    im = Image.fromarray(img, "RGBA").resize((2 * ext, 2 * ext), Image.LANCZOS)
+    return im, ext
+
+
+def blob_sprite(a, b, rot, col, ss=2, ow=4):
+    if STYLE == "2d":
+        return flat_sprite(a, b, rot, col, ow)
+    return blob_sprite_3d(a, b, rot, col)
+
+
+@functools.lru_cache(maxsize=4096)
+def blob_sprite_3d(a, b, rot, col, ss=2):
     """Shaded ellipsoid sprite (RGBA), semi-axes a,b in px, rotated rot degrees."""
     a, b = max(a, 2), max(b, 2)
     th = math.radians(rot)
@@ -117,7 +160,7 @@ class Layer:
     def blob(self, x, y, a, b, rot, col):
         q = lambda v: max(2, int(round(v * self.SS / 2)) * 2 / self.SS * self.SS)  # quantize for cache hits
         aa, bb = q(a), q(b)
-        sp, ext = blob_sprite(int(aa), int(bb), int(round(rot / 3) * 3) % 360, col)
+        sp, ext = blob_sprite(int(aa), int(bb), int(round(rot / 3) * 3) % 360, col, ow=7)
         px, py = self.L(x, y)
         self.img.alpha_composite(sp, (int(px - ext), int(py - ext)))
 
@@ -220,9 +263,14 @@ def hero(cv, hip, s, pose=None, expr=None, shadow=True, blanket=None):
         j = (base[0] + v1[0] * l1 * s, base[1] + v1[1] * l1 * s)
         v2 = dirv(a1 + a2 - tilt)
         e = (j[0] + v2[0] * l2 * s, j[1] + v2[1] * l2 * s)
-        lay.capsule(base, j, r * s, col)
-        lay.capsule(j, e, r * s * 0.95, col)
-        lay.blob(j[0], j[1], r * s * 1.02, r * s * 1.02, 0, col)
+        if STYLE == "2d":
+            lay.line([base, j, e], (34, 22, 30, 255), 2 * r * s + 7)
+            lay.line([base, j, e], (*col, 255), 2 * r * s)
+            lay.line([(base[0] - 4 * s, base[1] + r * s * 0.5), (j[0] - 4 * s, j[1] + r * s * 0.5)], (*dim(col, 0.78), 255), r * s * 0.7)
+        else:
+            lay.capsule(base, j, r * s, col)
+            lay.capsule(j, e, r * s * 0.95, col)
+            lay.blob(j[0], j[1], r * s * 1.02, r * s * 1.02, 0, col)
         if end_ab:
             lay.blob(e[0] + v2[0] * 10 * s, e[1] + v2[1] * 6 * s, end_ab[0] * s, end_ab[1] * s, (a1 + a2 + tilt) * 0 + 0, end_col)
         else:
@@ -269,7 +317,7 @@ def hero(cv, hip, s, pose=None, expr=None, shadow=True, blanket=None):
         lay.poly([(hx2 - 34 * s, hy2 - 70 * s), (hx2 + 34 * s, hy2 - 70 * s), (hx2 + 34 * s, hy2 + 40 * s), (hx2 - 34 * s, hy2 + 40 * s)], (24, 26, 36, 255))
         lay.poly([(hx2 - 28 * s, hy2 - 62 * s), (hx2 + 28 * s, hy2 - 62 * s), (hx2 + 28 * s, hy2 + 32 * s), (hx2 - 28 * s, hy2 + 32 * s)], (110, 170, 255, 255))
         lay.blob(hx2, hy2 + 10 * s, 30 * s, 30 * s, 0, SKIN)
-        cv.gcircle(*cv_inv(cv, hx2, hy2), 120 * s / cv.cam.z, (110, 170, 255), 0.5)
+        cv.gcircle(*cv_inv(cv, hx2, hy2), 120 * s / cv.cam.z, (110, 170, 255), 0.18 if STYLE == "2d" else 0.5)
     if E["thumb"]:
         hx2, hy2 = hands["r"]
         lay.blob(hx2 + 4 * s, hy2 - 38 * s, 13 * s, 26 * s, 0, SKIN)
@@ -783,7 +831,7 @@ R.TLD = TLD
 
 # cartoon look: lighter grain/vignette
 _finish = R.finish
-R.finish = lambda cv, fi, glow_k=1.0, grain=5.0, fade=1.0: _finish(cv, fi, glow_k=glow_k * 0.8, grain=2.0, fade=fade)
+R.finish = lambda cv, fi, glow_k=1.0, grain=5.0, fade=1.0: _finish(cv, fi, glow_k=glow_k * (0.35 if STYLE == "2d" else 0.8), grain=(0.0 if STYLE == "2d" else 2.0), fade=fade)
 
 if __name__ == "__main__":
     R.main()
