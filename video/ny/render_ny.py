@@ -250,13 +250,14 @@ def hero(cv, hip, s, pose=None, expr=None, shadow=True, blanket=None):
         return rot((hx + x * s, hy + y * s), c, tilt)
 
     body = Lp(0, -100)
-    head_c = Lp(0, -100 - 120 - 118)
+    head_c = Lp(0, -318)
     head_c = rot(head_c, body, P["head"] * 0.4)
-    hr = 128 * s
+    hr = 100 * s
+    fs = hr / 128  # face scale
     lay = Layer(hx - 560 * s, hy - 640 * s, hx + 560 * s, hy + 360 * s)
     # ground shadow
     if shadow and not P["sit"]:
-        cv.ellipse(hip[0], hip[1] + 210 * s / cv.cam.z, 200 * s / cv.cam.z, 34 * s / cv.cam.z, fill=(0, 0, 0), alpha=70)
+        cv.ellipse(hip[0], hip[1] + 228 * s / cv.cam.z, 150 * s / cv.cam.z, 26 * s / cv.cam.z, fill=(0, 0, 0), alpha=70)
 
     def limb(base, a1, a2, l1, l2, r, col, end_col, end_r, end_ab=None):
         v1 = dirv(a1 - tilt)  # limb angles live in the body frame (body rotates by tilt)
@@ -281,36 +282,56 @@ def hero(cv, hip, s, pose=None, expr=None, shadow=True, blanket=None):
     if P["sit"]:
         pass
     for side, a, k in ((-1, P["ll"], P["lk"]), (1, P["rl"], P["rk"])):
-        limb(Lp(side * 48, -20), a, k, 82, 80, 36, PANTS_C, SHOE, 0, end_ab=(52, 30))
-    # body (hoodie) + pocket + strings
-    lay.blob(*body, 118 * s, 138 * s, tilt, HOODIE)
-    pk = Lp(0, -60)
-    lay.blob(pk[0], pk[1], 70 * s, 30 * s, tilt, dim(HOODIE, 0.88))
+        limb(Lp(side * 34, -14), a, k, 104, 98, 25, PANTS_C, SHOE, 0, end_ab=(40, 21))
+    # torso: clean rounded hoodie (capsule) with waistband, zip line, hood collar
+    t0, t1 = Lp(0, -48), Lp(0, -168)
+    lay.line([t0, t1], (*INK, 255), 152 * s + 7)
+    lay.line([t0, t1], (*HOODIE, 255), 152 * s)
+    sh0, sh1 = Lp(-40, -40), Lp(-40, -150)
+    lay.line([sh0, sh1], (*dim(HOODIE, 0.84), 255), 46 * s)
+    wb0, wb1 = Lp(-66, -14), Lp(66, -14)
+    lay.line([wb0, wb1], (*INK, 255), 26 * s + 6)
+    lay.line([wb0, wb1], (*dim(HOODIE, 0.8), 255), 26 * s)
+    lay.line([Lp(0, -205), Lp(0, -22)], (*dim(HOODIE, 0.62), 255), 4 * s)
+    pk0, pk1 = Lp(-38, -62), Lp(38, -62)
+    lay.line([pk0, pk1], (*INK, 255), 34 * s + 5)
+    lay.line([pk0, pk1], (*dim(HOODIE, 0.9), 255), 34 * s)
+    # neck + hood collar
+    n0, n1 = Lp(0, -205), Lp(0, -240)
+    lay.line([n0, n1], (*INK, 255), 40 * s + 6)
+    lay.line([n0, n1], (*dim(SKIN, 0.86), 255), 40 * s)
+    hood = Lp(0, -212)
+    lay.blob(hood[0], hood[1], 86 * s, 24 * s, tilt, dim(HOODIE, 0.78))
     for side in (-1, 1):
-        a0, a1 = Lp(side * 26, -205), Lp(side * 30, -150)
-        lay.line([a0, a1], (250, 240, 236, 255), 7 * s)
-        lay.blob(a1[0], a1[1], 9 * s, 9 * s, 0, (250, 240, 236))
-    hood = Lp(0, -225)
-    lay.blob(hood[0], hood[1], 120 * s, 46 * s, tilt, dim(HOODIE, 0.8))
+        a0, a1 = Lp(side * 16, -205), Lp(side * 18, -160)
+        lay.line([a0, a1], (250, 240, 236, 255), 5 * s)
     # head
-    lay.blob(head_c[0], head_c[1], hr, hr * 0.96, 0, SKIN)
-    for side in (-1, 1):  # ears
-        ex, ey = rot((head_c[0] + side * hr * 0.97, head_c[1] + 8 * s), head_c, tilt + P["head"])
-        lay.blob(ex, ey, 26 * s, 34 * s, 0, SKIN)
-    # hair tuft
     hrot = tilt + P["head"]
-    for (dx, dy, a, b, rr) in ((-60, -100, 64, 46, -20), (0, -116, 72, 50, 0), (62, -98, 60, 44, 20), (-20, -138, 40, 42, -30), (30, -140, 36, 40, 30)):
-        px, py = rot((head_c[0] + dx * s, head_c[1] + dy * s), head_c, hrot)
-        lay.blob(px, py, a * s, b * s, rr + hrot, HAIR_C)
-    face(lay, head_c, hr, s, hrot, E)
+    for side in (-1, 1):  # ears
+        ex, ey = rot((head_c[0] + side * hr * 0.96, head_c[1] + 6 * s), head_c, hrot)
+        lay.blob(ex, ey, 15 * s, 22 * s, 0, SKIN)
+    lay.blob(head_c[0], head_c[1], hr * 0.92, hr, hrot, SKIN)
+    # neat modern haircut: smooth cap + side-swept fringe + short sides
+    def H(dx, dy):
+        return rot((head_c[0] + dx * s, head_c[1] + dy * s), head_c, hrot)
+    cx, cy = H(4, -58)
+    lay.blob(cx, cy, 98 * s, 62 * s, hrot - 4, HAIR_C)
+    fx, fy = H(-26, -62)
+    lay.blob(fx, fy, 74 * s, 30 * s, hrot - 14, HAIR_C)
+    qx, qy = H(46, -78)
+    lay.blob(qx, qy, 52 * s, 34 * s, hrot + 24, HAIR_C)
+    for side in (-1, 1):
+        sx, sy = H(side * 86, -36)
+        lay.blob(sx, sy, 9 * s, 22 * s, hrot, HAIR_C)
+    face(lay, H(0, -4), hr, s * fs, hrot, E)
     if blanket:
         blanket(lay, s)
     # arms on top
     hands = {}
     for side, a, e, key in ((-1, P["la"], P["le"], "l"), (1, P["ra"], P["re"], "r")):
-        sh = Lp(side * 104, -170)
+        sh = Lp(side * 70, -178)
         k = P["rstretch"] if key == "r" else 1.0
-        j, hnd = limb(sh, a, e, 86 * k, 80 * k, 30 / (k ** 0.35), HOODIE, SKIN, 30)
+        j, hnd = limb(sh, a, e, 88 * k, 82 * k, 21 / (k ** 0.35), HOODIE, SKIN, 22)
         hands[key] = hnd
     if E["phone"]:
         hx2, hy2 = hands[E["phone_hand"]]
@@ -348,13 +369,12 @@ def face(lay, hc, hr, s, hrot, E):
     lx, ly = E["look"]
     for side, lid in ((-1, E["lidL"]), (1, E["lidR"])):
         ex, ey = F(side * 46, -12)
-        rx, ry = 30 * s * (1 + 0.15 * (E["pupil"] - 1)), 38 * s * (1 + 0.25 * (E["pupil"] - 1))
-        lay.ell(ex, ey + 3 * s, rx + 5 * s, ry + 5 * s, fill=(*dim(SKIN, 0.82), 255))
+        rx, ry = 24 * s * (1 + 0.2 * (E["pupil"] - 1)), 29 * s * (1 + 0.3 * (E["pupil"] - 1))
         lay.ell(ex, ey, rx, ry, fill=(255, 255, 255, 255), outline=(*INK, 255), width=3 * s)
-        pr = 15 * s * min(1.25, E["pupil"]) if E["pupil"] >= 1 else 15 * s * E["pupil"]
+        pr = 14 * s * min(1.2, E["pupil"]) if E["pupil"] >= 1 else 14 * s * E["pupil"]
         px, py = ex + lx * rx * 0.42, ey + ly * ry * 0.4
-        lay.ell(px, py, pr * 1.15, pr * 1.2, fill=(70, 46, 30, 255))
-        lay.ell(px, py, pr * 0.62, pr * 0.66, fill=(16, 10, 10, 255))
+        lay.ell(px, py, pr * 1.05, pr * 1.12, fill=(58, 38, 28, 255))
+        lay.ell(px, py, pr * 0.6, pr * 0.64, fill=(16, 10, 10, 255))
         lay.ell(px - pr * 0.4, py - pr * 0.5, pr * 0.34, pr * 0.34, fill=(255, 255, 255, 255))
         if lid > 0:  # eyelid: the top segment of the eye, cut by the lid line
             k = max(-0.999, min(0.999, -1 + 2 * lid))
@@ -373,17 +393,16 @@ def face(lay, hc, hr, s, hrot, E):
         outer_y = -66 + (-10 * b) - (10 if b < 0 else 0) * -b
         p0 = F(side * 20, inner_y - 8 * max(0, -b) * -1 + 10 * max(0, -b))
         p1 = F(side * 74, outer_y - 10 * max(0, -b))
-        lay.line([p0, p1], (*HAIR_C, 255), 11 * s)
-    # nose
-    nx, ny = F(0, 22)
-    lay.blob(nx, ny, 15 * s, 12 * s, 0, dim(SKIN, 0.96))
+        lay.line([p0, p1], (*HAIR_C, 255), 9 * s)
+    # nose: small clean hook
+    lay.arc(*F(4, 14), 12 * s, 20, 140, (*dim(SKIN, 0.62), 255), 5 * s)
     # mouth
     mx, my = F(0, 66)
     m, o = E["mouth"], E["open"]
     if o > 0.06 or m in ("o", "shock"):
         oo = max(o, 0.5 if m in ("o", "shock") else 0)
-        w = (40 if m in ("o", "shock") else 52) * s
-        hgt = (10 + 44 * oo) * s
+        w = (32 if m in ("o", "shock") else 44) * s
+        hgt = (8 + 30 * oo) * s
         lay.ell(mx, my + hgt * 0.3, w * (0.8 if m in ("o", "shock") else 1), hgt, fill=(*INK, 255))
         lay.ell(mx, my + hgt * 0.75, w * 0.55, hgt * 0.42, fill=(230, 100, 110, 255))
         if m != "shock":
