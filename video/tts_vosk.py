@@ -22,6 +22,7 @@ out = []
 for sc in d["scenes"]:
     for i, l in enumerate(sc["lines"]):
         spk, rate, pitch, eq = VOICE[l["sp"]]
+        rate, pitch = l.get("rate", rate), l.get("pitch", pitch)
         raw = os.path.join(TL.BUILD, "vo", f"{sc['id']}_{i}_raw.wav")
         fin = os.path.join(TL.BUILD, "vo", f"{sc['id']}_{i}.wav")
         synth.synth(l["ru"], raw, speaker_id=spk, speech_rate=rate, noise_level=0.6, duration_noise_level=0.6)
